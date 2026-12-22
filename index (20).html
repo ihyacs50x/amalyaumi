@@ -1,0 +1,1632 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Catatan Kegiatan Harian</title>
+    <meta name="description" content="Satu halaman buku catatan kegiatan harian dengan kalender Hijriah dan Masehi." />
+    <meta property="og:title" content="Catatan Kegiatan Harian" />
+    <meta property="og:description" content="Satu halaman buku catatan kegiatan harian dengan kalender Hijriah dan Masehi." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Lora:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --font-display: "Lora", Georgia, serif;
+        --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+        --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+        --paper-canvas: #faf9f6;
+        --paper-sheet: #ffffff;
+        --paper-margin: #f3f6fb;
+        --rule-light: #dce4ee;
+        --rule-strong: #9ab0cc;
+        --border-sheet: #c7d4e5;
+        --ink-heading: #1e3a8a;
+        --ink-body: #1e293b;
+        --ink-muted: #64748b;
+        --ink-subtle: #475569;
+        --ink-blue: #1d4ed8;
+        --ink-red: #b91c1c;
+        --ink-soft-blue: #f5f8fd;
+        --ink-hover-blue: #e6eef9;
+        --ink-hover-row: #f7fafe;
+        --ink-hover-col: #f0f5fc;
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        background-color: var(--paper-canvas);
+        color: var(--ink-body);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .page {
+        min-height: 100vh;
+        width: 100%;
+        padding: 24px 16px;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+
+      .header {
+        margin-bottom: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .select-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+      }
+
+      .select {
+        appearance: none;
+        -webkit-appearance: none;
+        cursor: pointer;
+        border-radius: 6px;
+        border: 1px solid var(--border-sheet);
+        background-color: var(--paper-sheet);
+        padding: 4px 36px 4px 12px;
+        font-family: var(--font-display);
+        font-size: clamp(1.25rem, 2.3vw, 1.65rem);
+        font-weight: 600;
+        line-height: 1.25;
+        letter-spacing: -0.015em;
+        color: var(--ink-heading);
+        transition: border-color 150ms ease;
+      }
+
+      .select-year {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .select:hover {
+        border-color: var(--rule-strong);
+      }
+
+      .select:focus-visible {
+        outline: 2px solid var(--ink-blue);
+        outline-offset: 2px;
+      }
+
+      .select-chevron {
+        pointer-events: none;
+        position: absolute;
+        right: 10px;
+        width: 16px;
+        height: 16px;
+        color: var(--ink-heading);
+      }
+
+      .subtitle {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--ink-muted);
+      }
+
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 10px;
+        row-gap: 4px;
+        font-size: 13px;
+        color: var(--ink-subtle);
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+      }
+
+      .legend-sep {
+        color: #cbd5e1;
+      }
+
+      .legend-done { color: var(--ink-blue); font-weight: 600; }
+      .legend-missed { color: var(--ink-red); font-weight: 600; }
+      .legend-na { color: var(--ink-muted); font-weight: 600; }
+
+      .sheet {
+        overflow: hidden;
+        border-radius: 8px;
+        border: 1px solid var(--border-sheet);
+        background-color: var(--paper-sheet);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      }
+
+      .scroll-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      table {
+        width: 100%;
+        min-width: 1160px;
+        border-collapse: collapse;
+        text-align: left;
+      }
+
+      thead tr,
+      tfoot tr {
+        background-color: var(--paper-margin);
+      }
+
+      .sticky-col {
+        position: sticky;
+        left: 0;
+        border-right: 1px solid var(--rule-strong);
+      }
+
+      thead th.sticky-col {
+        z-index: 20;
+        width: 210px;
+        min-width: 205px;
+        border-bottom: 1px solid var(--rule-strong);
+        background-color: var(--paper-margin);
+        padding: 8px 12px;
+        vertical-align: bottom;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--ink-muted);
+      }
+
+      .axis-labels {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .axis-hijri {
+        color: var(--ink-heading);
+      }
+
+      thead th.day-col {
+        min-width: 40px;
+        border-bottom: 1px solid var(--rule-strong);
+        border-right: 1px solid var(--rule-light);
+        padding: 8px 2px;
+        text-align: center;
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        transition: background-color 150ms ease;
+      }
+
+      thead th.day-col:last-child,
+      tbody td.cell-td:last-child,
+      tfoot td.total-td:last-child {
+        border-right: 0;
+      }
+
+      .fold-right {
+        border-right-color: var(--rule-strong) !important;
+      }
+
+      .day-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        line-height: 1;
+      }
+
+      .g-num {
+        font-size: 11px;
+        font-weight: 400;
+        color: var(--ink-muted);
+      }
+
+      .g-num.is-month-start {
+        font-weight: 600;
+        color: var(--ink-blue);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      .g-num.is-today {
+        font-weight: 600;
+        color: var(--ink-blue);
+        text-decoration: none;
+      }
+
+      .d-short {
+        padding: 2px 0;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--ink-heading);
+      }
+
+      .d-short.is-today {
+        color: var(--ink-blue);
+      }
+
+      .h-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 18px;
+        min-width: 18px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--ink-body);
+      }
+
+      .h-num.is-today {
+        border-radius: 9999px;
+        background-color: var(--ink-blue);
+        color: #ffffff;
+      }
+
+      thead th.is-today,
+      thead th.is-col-hover,
+      tfoot td.is-today,
+      tfoot td.is-col-hover {
+        background-color: var(--ink-hover-blue);
+      }
+
+      tbody tr {
+        transition: background-color 150ms ease;
+      }
+
+      tbody tr:hover {
+        background-color: var(--ink-hover-row);
+      }
+
+      tbody tr:hover th.sticky-col {
+        background-color: var(--ink-hover-row);
+      }
+
+      tbody th.sticky-col {
+        z-index: 10;
+        border-bottom: 1px solid var(--rule-light);
+        background-color: var(--paper-sheet);
+        padding: 4px 12px;
+        text-align: left;
+        vertical-align: middle;
+        font-weight: 400;
+        transition: background-color 150ms ease;
+      }
+
+      .activity-wrap {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      .activity-num {
+        width: 20px;
+        flex-shrink: 0;
+        text-align: right;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-muted);
+      }
+
+      .activity-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--ink-body);
+      }
+
+      .activity-note {
+        margin-left: 4px;
+        font-size: 11px;
+        font-weight: 400;
+        color: var(--ink-muted);
+      }
+
+      tbody td.cell-td {
+        border-bottom: 1px solid var(--rule-light);
+        border-right: 1px solid var(--rule-light);
+        padding: 0;
+        text-align: center;
+        vertical-align: middle;
+      }
+
+      tbody td.cell-td.is-today {
+        background-color: var(--ink-soft-blue);
+      }
+
+      tbody td.cell-td.is-col-hover {
+        background-color: var(--ink-hover-col);
+      }
+
+      .cell-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-width: 40px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+        transition: background-color 150ms ease, transform 120ms ease;
+      }
+
+      .cell-btn:hover,
+      .cell-btn:focus-visible {
+        background-color: var(--ink-hover-blue);
+      }
+
+      .cell-btn:focus-visible {
+        position: relative;
+        z-index: 10;
+        outline: 2px solid var(--ink-blue);
+        outline-offset: -2px;
+      }
+
+      .cell-btn:active {
+        transform: scale(0.94);
+      }
+
+      tfoot th.sticky-col {
+        z-index: 10;
+        border-top: 1px solid var(--rule-strong);
+        background-color: var(--paper-margin);
+        padding: 8px 12px;
+        text-align: left;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--ink-heading);
+      }
+
+      tfoot td.total-td {
+        border-top: 1px solid var(--rule-strong);
+        border-right: 1px solid var(--rule-light);
+        padding: 8px 2px;
+        text-align: center;
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: #94a3b8;
+      }
+
+      tfoot td.total-td.has-count {
+        color: var(--ink-blue);
+      }
+
+      .mark-pop {
+        animation: mark-settle 140ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      @keyframes mark-settle {
+        0% {
+          opacity: 0.4;
+          transform: scale(0.76);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background-color: rgba(15, 23, 42, 0.42);
+        animation: backdrop-fade 150ms ease;
+      }
+
+      .modal-backdrop[hidden] {
+        display: none;
+      }
+
+      .modal-card {
+        width: 100%;
+        max-width: 440px;
+        border-radius: 10px;
+        border: 1px solid var(--border-sheet);
+        background-color: var(--paper-sheet);
+        padding: 24px;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+        animation: card-rise 160ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .modal-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .modal-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 32px;
+        height: 32px;
+        border-radius: 9999px;
+        margin-top: 2px;
+      }
+
+      .modal-icon.is-done {
+        background-color: #eff6ff;
+        color: var(--ink-blue);
+      }
+
+      .modal-icon.is-missed {
+        background-color: #fef2f2;
+        color: var(--ink-red);
+      }
+
+      .modal-icon.is-summary {
+        background-color: #eff6ff;
+        color: var(--ink-heading);
+      }
+
+      .modal-kicker {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .modal-kicker.is-done {
+        color: var(--ink-blue);
+      }
+
+      .modal-kicker.is-missed {
+        color: var(--ink-red);
+      }
+
+      .modal-kicker.is-summary {
+        color: var(--ink-heading);
+      }
+
+      .modal-title {
+        margin: 2px 0 0;
+        font-family: var(--font-display);
+        font-size: 1.25rem;
+        font-weight: 600;
+        line-height: 1.3;
+        color: var(--ink-body);
+      }
+
+      .modal-body {
+        margin: 16px 0 0;
+        font-size: 14.5px;
+        line-height: 1.65;
+        color: var(--ink-body);
+      }
+
+      .modal-source {
+        margin: 10px 0 0;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: var(--ink-muted);
+      }
+
+      .modal-summary-panel {
+        margin-top: 14px;
+      }
+
+      .modal-summary-panel[hidden],
+      .modal-body[hidden],
+      .modal-source[hidden] {
+        display: none;
+      }
+
+      .summary-stats {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 8px;
+        row-gap: 4px;
+        font-size: 13.5px;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-subtle);
+      }
+
+      .summary-stat-done { color: var(--ink-blue); font-weight: 600; }
+      .summary-stat-missed { color: var(--ink-red); font-weight: 600; }
+      .summary-stat-na { color: var(--ink-muted); font-weight: 600; }
+
+      .summary-divider {
+        margin: 14px 0;
+        border: 0;
+        border-top: 1px solid var(--rule-light);
+      }
+
+      .summary-label {
+        margin: 0 0 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ink-muted);
+      }
+
+      .summary-list {
+        margin: 0;
+        font-size: 13.5px;
+        line-height: 1.6;
+        color: var(--ink-body);
+      }
+
+      .summary-list.is-empty {
+        color: var(--ink-muted);
+      }
+
+      .summary-motivation {
+        margin: 12px 0 0;
+        font-size: 14px;
+        line-height: 1.65;
+        color: var(--ink-body);
+      }
+
+      .modal-footer {
+        margin-top: 20px;
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .modal-close-btn {
+        min-height: 40px;
+        padding: 8px 20px;
+        border: 0;
+        border-radius: 6px;
+        background-color: var(--ink-heading);
+        color: #ffffff;
+        font-family: var(--font-sans);
+        font-size: 13.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 150ms ease, transform 120ms ease;
+      }
+
+      .modal-close-btn:hover {
+        background-color: #1e40af;
+      }
+
+      .modal-close-btn:focus-visible {
+        outline: 2px solid var(--ink-blue);
+        outline-offset: 2px;
+      }
+
+      .modal-close-btn:active {
+        transform: scale(0.97);
+      }
+
+      @keyframes backdrop-fade {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      @keyframes card-rise {
+        from {
+          opacity: 0;
+          transform: translateY(8px) scale(0.97);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      @media (min-width: 640px) {
+        .page {
+          padding: 24px;
+        }
+
+        .header {
+          flex-direction: row;
+          align-items: flex-end;
+          justify-content: space-between;
+        }
+
+        thead th.sticky-col {
+          width: 225px;
+          min-width: 225px;
+        }
+
+        thead th.day-col {
+          min-width: 35px;
+        }
+
+        .cell-btn {
+          height: 34px;
+          min-width: 35px;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .page {
+          padding: 32px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .mark-pop,
+        .modal-backdrop,
+        .modal-card {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <div class="container">
+        <header class="header">
+          <div>
+            <h1 id="page-title" class="sr-only">Catatan Kegiatan Harian</h1>
+            <div class="controls">
+              <div class="select-wrap">
+                <label for="hijri-month-select" class="sr-only">Pilih bulan Hijriah</label>
+                <select id="hijri-month-select" class="select"></select>
+                <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+              </div>
+              <div class="select-wrap">
+                <label for="hijri-year-select" class="sr-only">Pilih tahun Hijriah</label>
+                <select id="hijri-year-select" class="select select-year"></select>
+                <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+              </div>
+            </div>
+            <p id="gregorian-range" class="subtitle"></p>
+          </div>
+
+          <div class="legend" aria-label="Keterangan tanda">
+            <span class="legend-item"><span class="legend-done" aria-hidden="true">✓</span> Selesai</span>
+            <span class="legend-sep" aria-hidden="true">·</span>
+            <span class="legend-item"><span class="legend-missed" aria-hidden="true">×</span> Belum</span>
+            <span class="legend-sep" aria-hidden="true">·</span>
+            <span class="legend-item"><span class="legend-na" aria-hidden="true">–</span> Tidak berlaku</span>
+          </div>
+        </header>
+
+        <section id="grid-section" class="sheet" aria-label="Tabel kegiatan harian">
+          <div id="scroll-container" class="scroll-wrap">
+            <table>
+              <thead id="table-head"></thead>
+              <tbody id="table-body"></tbody>
+              <tfoot id="table-foot"></tfoot>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div
+      id="hadith-modal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+      aria-describedby="modal-body"
+      hidden
+    >
+      <div class="modal-card">
+        <div class="modal-header">
+          <span id="modal-icon" class="modal-icon is-done" aria-hidden="true"></span>
+          <div>
+            <p id="modal-kicker" class="modal-kicker is-done">Keutamaan Ibadah</p>
+            <h2 id="modal-title" class="modal-title"></h2>
+          </div>
+        </div>
+        <p id="modal-body" class="modal-body"></p>
+        <p id="modal-source" class="modal-source"></p>
+        <div id="modal-summary-panel" class="modal-summary-panel" hidden>
+          <div id="summary-stats" class="summary-stats"></div>
+          <hr class="summary-divider" />
+          <p class="summary-label">Ibadah yang terlaksana</p>
+          <p id="summary-list" class="summary-list"></p>
+          <hr class="summary-divider" />
+          <p id="summary-motivation" class="summary-motivation"></p>
+        </div>
+        <div class="modal-footer">
+          <button id="modal-close-btn" type="button" class="modal-close-btn">Tutup</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var STORAGE_KEY = 'catatan-kegiatan-harian-v2';
+        var NEXT_STATUS = { empty: 'done', done: 'missed', missed: 'na', na: 'empty' };
+        var STATUS_LABEL = {
+          empty: 'Kosong',
+          done: 'Selesai',
+          missed: 'Belum',
+          na: 'Tidak berlaku'
+        };
+
+        var ACTIVITIES = [
+          {
+            id: 1,
+            name: 'Sholat Maghrib',
+            doneText: 'Kami pernah shalat Maghrib bersama Nabi ﷺ, lalu salah seorang dari kami pulang dan masih bisa melihat tempat jatuhnya anak panah. Ini menunjukkan keutamaan menyegerakan shalat Maghrib di awal waktu.',
+            doneSource: 'HR. Bukhari no. 559 & Muslim no. 637',
+            missedText: 'Sayang sekali jika Maghrib di awal waktu terlewat hari ini. Jangan berkecil hati—besok persiapkan diri beberapa menit sebelum azan agar bisa kembali merasakan ketenangan bersegera menghadap Allah.',
+            missedSource: 'Merujuk semangat HR. Bukhari no. 559 & Muslim no. 637'
+          },
+          {
+            id: 2,
+            name: "Ba'diyah",
+            note: 'Maghrib',
+            doneText: 'Barangsiapa menjaga shalat sunnah dua belas rakaat sehari semalam, Allah akan membangunkan baginya sebuah rumah di surga. Dua rakaat setelah Maghrib termasuk di dalamnya.',
+            doneSource: 'HR. Muslim no. 728',
+            missedText: 'Kesempatan meraih bagian dari bangunan rumah di surga hari ini memang terlewat, tetapi pintunya masih terbuka setiap petang. Insyaallah besok kita sempurnakan kembali Ba\'diyah Maghribnya.',
+            missedSource: 'Merujuk keutamaan HR. Muslim no. 728'
+          },
+          {
+            id: 3,
+            name: 'ODOJ',
+            doneText: 'Sebaik-baik kalian adalah orang yang mempelajari Al-Qur\'an dan mengajarkannya. Satu juz setiap hari mendekatkan hati pada syafaat Al-Qur\'an kelak.',
+            doneSource: 'HR. Bukhari no. 5027',
+            missedText: 'Hari ini belum sempat menyelesaikan satu juz—tidak apa-apa. Al-Qur\'an selalu menunggu kita kembali; mulai lagi dari satu lembar pun sudah menjadi langkah indah menuju keutamaan itu.',
+            missedSource: 'Merujuk keutamaan HR. Bukhari no. 5027'
+          },
+          {
+            id: 4,
+            name: 'Sholat Isya',
+            doneText: 'Barangsiapa mengerjakan shalat Isya secara berjamaah, maka seolah-olah ia telah menghidupkan separuh malam dengan shalat.',
+            doneSource: 'HR. Muslim no. 656',
+            missedText: 'Terlewatnya pahala setara shalat separuh malam memang terasa sayang, namun rahmat Allah luas. Yuk niatkan istirahat yang cukup dan siap melangkah lagi pada waktu Isya berikutnya.',
+            missedSource: 'Merujuk keutamaan HR. Muslim no. 656'
+          },
+          {
+            id: 5,
+            name: "Ba'diyah",
+            note: 'Isya',
+            doneText: 'Barangsiapa shalat sunnah dua belas rakaat dalam sehari semalam, akan dibangunkan baginya sebuah rumah di surga—termasuk dua rakaat sesudah Isya.',
+            doneSource: 'HR. Muslim no. 728',
+            missedText: 'Dua rakaat ringan penutup Isya hari ini terlewat, padahal pahalanya begitu besar. Tetap semangat—malam berikutnya cukup tambah beberapa menit saja sebelum beranjak dari sajadah.',
+            missedSource: 'Merujuk keutamaan HR. Muslim no. 728'
+          },
+          {
+            id: 6,
+            name: 'Tidur Cepat',
+            doneText: 'Rasulullah ﷺ membenci tidur sebelum shalat Isya dan berbincang-bincang tanpa keperluan sesudahnya. Tidur lebih awal membantu menjaga kebugaran dan bangun malam.',
+            doneSource: 'HR. Bukhari no. 568',
+            missedText: 'Jika malam ini terpaksa tidur agak larut, jangan terlalu menyalahkan diri. Jadikan pengingat agar esok malam aktivitas bisa dirampungkan lebih awal demi bangun Subuh dan Tahajud lebih segar.',
+            missedSource: 'Merujuk adab HR. Bukhari no. 568'
+          },
+          {
+            id: 7,
+            name: 'Wudhu Tidur',
+            doneText: 'Apabila engkau mendatangi tempat tidurmu, maka berwudhulah sebagaimana wudhumu untuk shalat.',
+            doneSource: 'HR. Bukhari no. 247 & Muslim no. 2710',
+            missedText: 'Malam ini belum sempat menutup hari dalam keadaan suci. Tak masalah—jadikan kebiasaan sederhana ini sebagai teman baru sebelum tidur besok malam agar istirahat terasa lebih tenteram.',
+            missedSource: 'Merujuk tuntunan HR. Bukhari no. 247 & Muslim no. 2710'
+          },
+          {
+            id: 8,
+            name: 'Tahajud',
+            doneText: 'Shalat yang paling utama setelah shalat fardhu adalah shalat malam (Tahajud).',
+            doneSource: 'HR. Muslim no. 1163',
+            missedText: 'Bangun di sepertiga malam memang butuh perjuangan. Bila hari ini belum terbangun, perbanyak istighfar, tidur lebih awal malam nanti, dan percayalah niat tulusmu selalu dinilai kebaikan.',
+            missedSource: 'Merujuk keutamaan HR. Muslim no. 1163'
+          },
+          {
+            id: 9,
+            name: 'Witir',
+            doneText: 'Jadikanlah akhir shalat kalian di malam hari dengan shalat witir.',
+            doneSource: 'HR. Bukhari no. 998 & Muslim no. 749',
+            missedText: 'Penutup ganjil malam ini belum sempat tertunaikan. Mulai dari satu rakaat ringan pun sudah sangat bermakna—besok malam semoga dimudahkan kembali untuk menjaganya.',
+            missedSource: 'Merujuk anjuran HR. Bukhari no. 998 & Muslim no. 749'
+          },
+          {
+            id: 10,
+            name: 'Shalat Fajar',
+            doneText: 'Dua rakaat shalat fajar (qabliyah Subuh) itu lebih baik daripada dunia dan segala isinya.',
+            doneSource: 'HR. Muslim no. 725',
+            missedText: 'Hari ini pahala yang lebih bernilai dari dunia dan seisinya sempat terlewat. Jangan larut dalam sesal—bangun beberapa menit lebih awal esok pagi untuk menjemput dua rakaat istimewa itu.',
+            missedSource: 'Merujuk keutamaan HR. Muslim no. 725'
+          },
+          {
+            id: 11,
+            name: 'Shodaqoh Pagi',
+            doneText: 'Setiap pagi dua malaikat turun. Salah satunya berdoa: "Ya Allah, berikanlah ganti bagi orang yang berinfak."',
+            doneSource: 'HR. Bukhari no. 1442 & Muslim no. 1010',
+            missedText: 'Pagi ini belum sempat berbagi? Tidak apa-apa, esok masih ada doa malaikat yang menanti. Bahkan sedekah kecil yang rutin dan ikhlas jauh lebih dicintai daripada menunggu jumlah besar.',
+            missedSource: 'Merujuk keutamaan HR. Bukhari no. 1442 & Muslim no. 1010'
+          },
+          {
+            id: 12,
+            name: 'Shalat Subuh',
+            doneText: 'Barangsiapa melaksanakan shalat Subuh secara berjamaah, maka seolah-olah ia telah melaksanakan shalat semalaman penuh.',
+            doneSource: 'HR. Muslim no. 656',
+            missedText: 'Keberkahan pagi dan pahala setara shalat semalaman memang terasa sayang bila terlewat. Yuk pasang alarm lebih mantap dan mulai lagi langkah terbaikmu pada fajar esok.',
+            missedSource: 'Merujuk keutamaan HR. Muslim no. 656'
+          },
+          {
+            id: 13,
+            name: 'Dzikir Pagi',
+            doneText: 'Barangsiapa mengucapkan "Subhanallahi wa bihamdih" seratus kali pada pagi dan petang, tidak ada seorang pun di hari kiamat yang membawa kebaikan lebih baik darinya kecuali yang mengucapkannya semisal atau lebih.',
+            doneSource: 'HR. Muslim no. 2692',
+            missedText: 'Pagi yang terlewat tanpa dzikir membuat benteng ketenangan hari itu belum penuh. Besok cukup mulai dari bacaan pendek yang paling ringan sambil beraktivitas agar lisan tetap basah mengingat Allah.',
+            missedSource: 'Merujuk keutamaan HR. Muslim no. 2692'
+          },
+          {
+            id: 14,
+            name: 'Sholat Dluha',
+            doneText: 'Setiap persendian manusia di pagi hari wajib disedekahi, dan semua itu tercukupi dengan mengerjakan dua rakaat shalat Dhuha.',
+            doneSource: 'HR. Muslim no. 720',
+            missedText: 'Hari ini dua rakaat syukur untuk seluruh persendian sempat terlewat. Jeda sejenak di pertengahan pagi esok hari sudah cukup untuk memulainya kembali dengan hati ringan.',
+            missedSource: 'Merujuk keutamaan HR. Muslim no. 720'
+          },
+          {
+            id: 15,
+            name: 'Sholat Zuhr',
+            doneText: 'Perumpamaan shalat lima waktu bagaikan sungai yang mengalir di depan pintu kalian dan dipakai mandi lima kali sehari; tidak akan tersisa kotoran sedikit pun.',
+            doneSource: 'HR. Bukhari no. 528 & Muslim no. 667',
+            missedText: 'Kesibukan siang kadang melenakan waktu Dzuhur. Jangan berhenti berusaha—besok jadikan azan Dzuhur sebagai momen berhenti sejenak untuk menyucikan hati dan menyegarkan pikiran.',
+            missedSource: 'Merujuk perumpamaan HR. Bukhari no. 528 & Muslim no. 667'
+          },
+          {
+            id: 16,
+            name: "Qobliyah + Ba'diyah",
+            doneText: 'Barangsiapa shalat dua belas rakaat sunnah rawatib sehari semalam, Allah akan membangunkan baginya sebuah rumah di surga.',
+            doneSource: 'HR. Muslim no. 728',
+            missedText: 'Rangkaian rawatib Dzuhur hari ini belum lengkap. Tetap semangat—satu kebiasaan baik dibangun sedikit demi sedikit, dan esok adalah kesempatan baru untuk menyempurnakannya.',
+            missedSource: 'Merujuk keutamaan HR. Muslim no. 728'
+          },
+          {
+            id: 17,
+            name: 'Qailulah',
+            doneText: 'Tidurlah qailulah (istirahat siang sejenak), karena sesungguhnya setan tidak mengambil tidur siang.',
+            doneSource: "HR. Abu Nu'aim (dinilai hasan oleh al-Albani, Silsilah Ash-Shahihah no. 1647)",
+            missedText: 'Hari ini belum sempat beristirahat siang. Jika ritme kerja memungkinkan esok hari, pejamkan mata sejenak sekitar 15–20 menit agar tubuh kembali segar untuk ibadah sore dan malam.',
+            missedSource: "Merujuk anjuran HR. Abu Nu'aim (dinilai hasan oleh al-Albani)"
+          },
+          {
+            id: 18,
+            name: 'Sholat Asar',
+            doneText: 'Barangsiapa mengerjakan shalat pada dua waktu dingin (Subuh dan Ashar), maka ia akan masuk surga.',
+            doneSource: 'HR. Bukhari no. 574 & Muslim no. 635',
+            missedText: 'Ashar memiliki kedudukan yang sangat agung—Nabi ﷺ mengingatkan beratnya meninggalkannya. Yuk jaga penuh esok hari dengan bersiap begitu waktu Ashar menjelang.',
+            missedSource: 'Merujuk HR. Bukhari no. 553 & no. 574'
+          },
+          {
+            id: 19,
+            name: 'Riyadhoh',
+            doneText: 'Mukmin yang kuat lebih baik dan lebih dicintai Allah daripada mukmin yang lemah, dan pada keduanya ada kebaikan.',
+            doneSource: 'HR. Muslim no. 2664',
+            missedText: 'Tubuh yang kurang bergerak hari ini wajar terjadi di tengah kesibukan. Besok mulai saja dari peregangan ringan atau jalan kaki 15 menit supaya semangat dan kebugaran tetap terjaga.',
+            missedSource: 'Merujuk keutamaan HR. Muslim no. 2664'
+          },
+          {
+            id: 20,
+            name: 'Dzikir Petang',
+            doneText: 'Barangsiapa membaca Sayyidul Istighfar di waktu petang dengan penuh keyakinan lalu meninggal di malam itu, ia termasuk penghuni surga.',
+            doneSource: 'HR. Bukhari no. 6306',
+            missedText: 'Petang ini berlalu tanpa dzikir penenang jiwa. Jangan putus asa—besok menjelang senja, luangkan tiga menit saja untuk membaca istighfar dan berlindung kepada Allah.',
+            missedSource: 'Merujuk keutamaan HR. Bukhari no. 6306'
+          },
+          {
+            id: 21,
+            name: 'Puasa S & K',
+            doneText: 'Berbagai amalan dihadapkan kepada Allah pada hari Senin dan Kamis, maka aku suka bila amalanku dihadapkan dalam keadaan aku sedang berpuasa.',
+            doneSource: 'HR. Tirmidzi no. 747 (dinilai shahih oleh al-Albani)',
+            missedText: 'Bila pekan ini belum bisa berpuasa Senin atau Kamis, pintu sunnah ini selalu datang kembali setiap minggu. Jaga niat baiknya dan siapkan sahur pada jadwal berikutnya.',
+            missedSource: 'Merujuk keutamaan HR. Tirmidzi no. 747'
+          },
+          {
+            id: 22,
+            name: 'Ayyamul Bidh',
+            doneText: 'Kekasihku ﷺ mewasiatkan tiga hal: berpuasa tiga hari setiap bulan (Ayyamul Bidh), dua rakaat shalat Dhuha, dan shalat witir sebelum tidur.',
+            doneSource: 'HR. Bukhari no. 1981',
+            missedText: 'Puasa tiga hari tengah bulan memang terkadang terlewat karena kondisi tertentu. Tetap semangat—tandai tanggal 13–15 Hijriah bulan depan sejak sekarang agar lebih siap menyambutnya.',
+            missedSource: 'Merujuk wasiat HR. Bukhari no. 1981'
+          },
+          {
+            id: 23,
+            name: 'Berbekam',
+            doneText: 'Kesembuhan itu ada pada tiga hal: minum madu, sayatan bekam, dan kay (besi panas); namun aku melarang umatku dari kay.',
+            doneSource: 'HR. Bukhari no. 5696',
+            missedText: 'Belum terjadwal berbekam? Tidak masalah—bekam adalah ikhtiar berkala. Atur jadwalnya saat tubuh membutuhkan agar kesehatan senantiasa terjaga dengan baik.',
+            missedSource: 'Merujuk tuntunan HR. Bukhari no. 5696'
+          },
+          {
+            id: 24,
+            name: 'Kajian',
+            doneText: 'Barangsiapa menempuh suatu jalan untuk mencari ilmu, maka Allah akan mudahkan baginya jalan menuju surga.',
+            doneSource: 'HR. Muslim no. 2699',
+            missedText: 'Hari ini belum sempat menyimak kajian. Jangan berhenti belajar—mendengar satu nasihat ilmu selama sepuluh menit esok hari pun sudah menjadi langkah berharga di jalan kebaikan.',
+            missedSource: 'Merujuk keutamaan HR. Muslim no. 2699'
+          }
+        ];
+
+        var HIJRI_MONTH_NAMES = [
+          'Muharram', 'Safar', 'Rabiul Awal', 'Rabiul Akhir',
+          'Jumadil Ula', 'Jumadil Akhir', 'Rajab', "Sya'ban",
+          'Ramadhan', 'Syawal', "Dzulqa'dah", 'Dzulhijjah'
+        ];
+
+        var HIJRI_YEARS = [1448, 1449, 1450, 1451, 1452, 1453];
+        var DEFAULT_YEAR = 1448;
+        var DEFAULT_MONTH = 7;
+
+        var HIJRI_TABLE = {
+          1448: [
+            ['2026-06-16', 29], ['2026-07-15', 30], ['2026-08-14', 29], ['2026-09-12', 30],
+            ['2026-10-12', 30], ['2026-11-11', 29], ['2026-12-10', 30], ['2027-01-09', 30],
+            ['2027-02-08', 29], ['2027-03-09', 30], ['2027-04-08', 29], ['2027-05-07', 30]
+          ],
+          1449: [
+            ['2027-06-06', 29], ['2027-07-05', 29], ['2027-08-03', 30], ['2027-09-02', 29],
+            ['2027-10-01', 30], ['2027-10-31', 29], ['2027-11-29', 30], ['2027-12-29', 30],
+            ['2028-01-28', 29], ['2028-02-26', 30], ['2028-03-27', 30], ['2028-04-26', 29]
+          ],
+          1450: [
+            ['2028-05-25', 30], ['2028-06-24', 29], ['2028-07-23', 30], ['2028-08-22', 29],
+            ['2028-09-20', 29], ['2028-10-19', 30], ['2028-11-18', 29], ['2028-12-17', 30],
+            ['2029-01-16', 29], ['2029-02-14', 30], ['2029-03-16', 30], ['2029-04-15', 29]
+          ],
+          1451: [
+            ['2029-05-14', 30], ['2029-06-13', 30], ['2029-07-13', 30], ['2029-08-12', 29],
+            ['2029-09-10', 29], ['2029-10-09', 30], ['2029-11-08', 29], ['2029-12-07', 29],
+            ['2030-01-05', 30], ['2030-02-04', 30], ['2030-03-06', 29], ['2030-04-04', 30]
+          ],
+          1452: [
+            ['2030-05-04', 30], ['2030-06-03', 29], ['2030-07-02', 30], ['2030-08-01', 30],
+            ['2030-08-31', 29], ['2030-09-29', 29], ['2030-10-28', 30], ['2030-11-27', 29],
+            ['2030-12-26', 29], ['2031-01-24', 30], ['2031-02-23', 29], ['2031-03-24', 30]
+          ],
+          1453: [
+            ['2031-04-23', 30], ['2031-05-23', 29], ['2031-06-21', 30], ['2031-07-21', 30],
+            ['2031-08-20', 29], ['2031-09-18', 30], ['2031-10-18', 29], ['2031-11-16', 30],
+            ['2031-12-16', 29], ['2032-01-14', 29], ['2032-02-12', 30], ['2032-03-13', 29]
+          ]
+        };
+
+        var DAY_SHORT = ['A', 'S', 'S', 'R', 'K', 'J', 'S'];
+        var DAY_FULL = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        var MONTH_FULL = [
+          'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+          'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+
+        function pad2(n) {
+          return n < 10 ? '0' + n : String(n);
+        }
+
+        function getLocalTodayIso() {
+          var now = new Date();
+          return now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
+        }
+
+        function findHijriPeriod(iso) {
+          var parts = iso.split('-');
+          var targetUtc = Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+          for (var yIdx = 0; yIdx < HIJRI_YEARS.length; yIdx++) {
+            var yr = HIJRI_YEARS[yIdx];
+            var list = HIJRI_TABLE[yr];
+            for (var mIdx = 0; mIdx < list.length; mIdx++) {
+              var sp = list[mIdx][0].split('-');
+              var startUtc = Date.UTC(Number(sp[0]), Number(sp[1]) - 1, Number(sp[2]));
+              var endUtc = startUtc + (list[mIdx][1] - 1) * 86400000;
+              if (targetUtc >= startUtc && targetUtc <= endUtc) {
+                return { year: yr, month: mIdx + 1 };
+              }
+            }
+          }
+          return { year: DEFAULT_YEAR, month: DEFAULT_MONTH };
+        }
+
+        function buildDays(year, monthNumber) {
+          var pair = HIJRI_TABLE[year][monthNumber - 1];
+          var sp = pair[0].split('-');
+          var startUtc = Date.UTC(Number(sp[0]), Number(sp[1]) - 1, Number(sp[2]));
+          var monthName = HIJRI_MONTH_NAMES[monthNumber - 1];
+          var out = [];
+          for (var i = 0; i < pair[1]; i++) {
+            var dt = new Date(startUtc + i * 86400000);
+            var gy = dt.getUTCFullYear();
+            var gm = dt.getUTCMonth();
+            var gd = dt.getUTCDate();
+            var dow = dt.getUTCDay();
+            out.push({
+              key: gy + '-' + pad2(gm + 1) + '-' + pad2(gd),
+              hijriDay: i + 1,
+              hijriMonth: monthName,
+              dayShort: DAY_SHORT[dow],
+              dayFull: DAY_FULL[dow],
+              gregorianDay: gd,
+              gregorianMonthFull: MONTH_FULL[gm],
+              gregorianYear: gy,
+              isGregorianStart: i > 0 && gd === 1,
+              isSpreadFold: i === 13
+            });
+          }
+          return out;
+        }
+
+        function formatRange(days) {
+          var first = days[0];
+          var last = days[days.length - 1];
+          if (first.gregorianYear === last.gregorianYear) {
+            if (first.gregorianMonthFull === last.gregorianMonthFull) {
+              return first.gregorianMonthFull + ' ' + first.gregorianYear;
+            }
+            return first.gregorianMonthFull + ' – ' + last.gregorianMonthFull + ' ' + first.gregorianYear;
+          }
+          return first.gregorianMonthFull + ' ' + first.gregorianYear + ' – ' + last.gregorianMonthFull + ' ' + last.gregorianYear;
+        }
+
+        function loadEntries() {
+          try {
+            var raw = window.localStorage.getItem(STORAGE_KEY);
+            if (!raw) return {};
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+              return parsed;
+            }
+          } catch (e) {}
+          return {};
+        }
+
+        function saveEntries(map) {
+          try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+          } catch (e) {}
+        }
+
+        function createMarkSvg(status) {
+          if (status === 'empty') return null;
+          var ns = 'http://www.w3.org/2000/svg';
+          var svg = document.createElementNS(ns, 'svg');
+          svg.setAttribute('viewBox', '0 0 20 20');
+          svg.setAttribute('fill', 'none');
+          svg.setAttribute('stroke', 'currentColor');
+          svg.setAttribute('stroke-linecap', 'round');
+          svg.setAttribute('stroke-linejoin', 'round');
+          svg.setAttribute('aria-hidden', 'true');
+          svg.setAttribute('class', 'mark-pop');
+
+          var path = document.createElementNS(ns, 'path');
+          if (status === 'done') {
+            svg.setAttribute('width', '16');
+            svg.setAttribute('height', '16');
+            svg.setAttribute('stroke-width', '2.35');
+            svg.style.color = '#1d4ed8';
+            path.setAttribute('d', 'M4.2 10.6 8.2 14.8 15.8 5.4');
+          } else if (status === 'missed') {
+            svg.setAttribute('width', '13.5');
+            svg.setAttribute('height', '13.5');
+            svg.setAttribute('stroke-width', '2.1');
+            svg.style.color = '#b91c1c';
+            path.setAttribute('d', 'M5.2 5.2 14.8 14.8M14.8 5.2 5.2 14.8');
+          } else {
+            svg.setAttribute('width', '15');
+            svg.setAttribute('height', '15');
+            svg.setAttribute('stroke-width', '2');
+            svg.style.color = '#64748b';
+            path.setAttribute('d', 'M5.5 10h9');
+          }
+          svg.appendChild(path);
+          return svg;
+        }
+
+        var todayIso = getLocalTodayIso();
+        var initial = findHijriPeriod(todayIso);
+        var state = {
+          year: initial.year,
+          month: initial.month,
+          entries: loadEntries()
+        };
+
+        var monthSelect = document.getElementById('hijri-month-select');
+        var yearSelect = document.getElementById('hijri-year-select');
+        var pageTitle = document.getElementById('page-title');
+        var rangeEl = document.getElementById('gregorian-range');
+        var gridSection = document.getElementById('grid-section');
+        var scrollContainer = document.getElementById('scroll-container');
+        var thead = document.getElementById('table-head');
+        var tbody = document.getElementById('table-body');
+        var tfoot = document.getElementById('table-foot');
+        var modal = document.getElementById('hadith-modal');
+        var modalIcon = document.getElementById('modal-icon');
+        var modalKicker = document.getElementById('modal-kicker');
+        var modalTitle = document.getElementById('modal-title');
+        var modalBody = document.getElementById('modal-body');
+        var modalSource = document.getElementById('modal-source');
+        var modalSummaryPanel = document.getElementById('modal-summary-panel');
+        var summaryStats = document.getElementById('summary-stats');
+        var summaryList = document.getElementById('summary-list');
+        var summaryMotivation = document.getElementById('summary-motivation');
+        var modalCloseBtn = document.getElementById('modal-close-btn');
+        var lastTriggerEl = null;
+        var pendingSummaryDay = null;
+        var currentModalMode = null;
+
+        function createSummaryIconSvg() {
+          var ns = 'http://www.w3.org/2000/svg';
+          var svg = document.createElementNS(ns, 'svg');
+          svg.setAttribute('viewBox', '0 0 20 20');
+          svg.setAttribute('width', '16');
+          svg.setAttribute('height', '16');
+          svg.setAttribute('fill', 'none');
+          svg.setAttribute('stroke', 'currentColor');
+          svg.setAttribute('stroke-width', '1.9');
+          svg.setAttribute('stroke-linecap', 'round');
+          svg.setAttribute('stroke-linejoin', 'round');
+          svg.setAttribute('aria-hidden', 'true');
+          var rect = document.createElementNS(ns, 'rect');
+          rect.setAttribute('x', '3');
+          rect.setAttribute('y', '4');
+          rect.setAttribute('width', '14');
+          rect.setAttribute('height', '13');
+          rect.setAttribute('rx', '2');
+          var l1 = document.createElementNS(ns, 'path');
+          l1.setAttribute('d', 'M7 2.5v3M13 2.5v3M3 8h14M7.2 12.2l1.9 1.9 3.7-3.9');
+          svg.appendChild(rect);
+          svg.appendChild(l1);
+          return svg;
+        }
+
+        function countFilledForDay(dayKey) {
+          var count = 0;
+          for (var i = 0; i < ACTIVITIES.length; i++) {
+            var st = state.entries[ACTIVITIES[i].id + ':' + dayKey];
+            if (st === 'done' || st === 'missed' || st === 'na') {
+              count++;
+            }
+          }
+          return count;
+        }
+
+        function getDailySummary(dayKey) {
+          var doneNames = [];
+          var missedCount = 0;
+          var naCount = 0;
+          for (var i = 0; i < ACTIVITIES.length; i++) {
+            var act = ACTIVITIES[i];
+            var st = state.entries[act.id + ':' + dayKey];
+            if (st === 'done') {
+              doneNames.push(act.name + (act.note ? ' (' + act.note + ')' : ''));
+            } else if (st === 'missed') {
+              missedCount++;
+            } else if (st === 'na') {
+              naCount++;
+            }
+          }
+          return {
+            doneNames: doneNames,
+            doneCount: doneNames.length,
+            missedCount: missedCount,
+            naCount: naCount
+          };
+        }
+
+        function getSummaryMotivation(summary) {
+          if (summary.missedCount === 0 && summary.doneCount > 0) {
+            return 'Alhamdulillah, seluruh ibadah yang berlaku hari ini terlaksana dengan baik. Jaga ritme yang tenang ini dan terus berdoa agar esok hari semakin istiqamah.';
+          }
+          if (summary.doneCount === 0) {
+            return 'Tidak apa-apa jika hari ini terasa berat. Hari baru selalu membawa lembaran bersih—esok mulai saja dari satu ibadah paling ringan agar langkah kembali ringan dan terjaga.';
+          }
+          if (summary.doneCount >= summary.missedCount) {
+            return 'Langkah yang sudah terjaga hari ini patut disyukuri. Evaluasi ringan beberapa amalan yang belum sempat tertunaikan, insyaallah esok hari bisa lebih baik lagi dari hari ini.';
+          }
+          return 'Setiap usaha kecil yang dilakukan dengan tulus tetap bernilai. Jadikan catatan hari ini sebagai pijakan untuk menata waktu lebih rapi supaya esok lebih baik lagi dari hari ini.';
+        }
+
+        function openFeedbackModal(activity, status, triggerEl, queuedSummaryDay) {
+          if (status !== 'done' && status !== 'missed') return;
+          lastTriggerEl = triggerEl || null;
+          pendingSummaryDay = queuedSummaryDay || null;
+          currentModalMode = 'feedback';
+          var isDone = status === 'done';
+
+          modalIcon.className = 'modal-icon ' + (isDone ? 'is-done' : 'is-missed');
+          modalIcon.textContent = '';
+          var iconSvg = createMarkSvg(status);
+          if (iconSvg) modalIcon.appendChild(iconSvg);
+
+          modalKicker.className = 'modal-kicker ' + (isDone ? 'is-done' : 'is-missed');
+          modalKicker.textContent = isDone ? 'Keutamaan Ibadah' : 'Pengingat & Semangat';
+          modalTitle.textContent = activity.name + (activity.note ? ' (' + activity.note + ')' : '');
+
+          modalBody.hidden = false;
+          modalSource.hidden = false;
+          modalSummaryPanel.hidden = true;
+          modal.setAttribute('aria-describedby', 'modal-body');
+
+          modalBody.textContent = isDone ? activity.doneText : activity.missedText;
+          modalSource.textContent = isDone ? activity.doneSource : activity.missedSource;
+
+          modal.hidden = false;
+          if (typeof modalCloseBtn.focus === 'function') {
+            modalCloseBtn.focus();
+          }
+        }
+
+        function openSummaryModal(day, triggerEl) {
+          if (triggerEl) lastTriggerEl = triggerEl;
+          pendingSummaryDay = null;
+          currentModalMode = 'summary';
+          var summary = getDailySummary(day.key);
+
+          modalIcon.className = 'modal-icon is-summary';
+          modalIcon.textContent = '';
+          modalIcon.appendChild(createSummaryIconSvg());
+
+          modalKicker.className = 'modal-kicker is-summary';
+          modalKicker.textContent = 'Rangkuman Harian';
+          modalTitle.textContent = day.dayFull + ', ' + day.hijriDay + ' ' + day.hijriMonth + ' ' + state.year + ' H';
+
+          modalBody.hidden = true;
+          modalSource.hidden = false;
+          modalSource.textContent = day.gregorianDay + ' ' + day.gregorianMonthFull + ' ' + day.gregorianYear;
+          modalSummaryPanel.hidden = false;
+          modal.setAttribute('aria-describedby', 'summary-motivation');
+
+          summaryStats.textContent = '';
+          var sDone = document.createElement('span');
+          sDone.className = 'summary-stat-done';
+          sDone.textContent = summary.doneCount + ' Selesai';
+          var sep1 = document.createElement('span');
+          sep1.className = 'legend-sep';
+          sep1.setAttribute('aria-hidden', 'true');
+          sep1.textContent = '·';
+          var sMissed = document.createElement('span');
+          sMissed.className = 'summary-stat-missed';
+          sMissed.textContent = summary.missedCount + ' Belum';
+          var sep2 = document.createElement('span');
+          sep2.className = 'legend-sep';
+          sep2.setAttribute('aria-hidden', 'true');
+          sep2.textContent = '·';
+          var sNa = document.createElement('span');
+          sNa.className = 'summary-stat-na';
+          sNa.textContent = summary.naCount + ' Tidak berlaku';
+          summaryStats.appendChild(sDone);
+          summaryStats.appendChild(sep1);
+          summaryStats.appendChild(sMissed);
+          summaryStats.appendChild(sep2);
+          summaryStats.appendChild(sNa);
+
+          if (summary.doneCount > 0) {
+            summaryList.className = 'summary-list';
+            summaryList.textContent = summary.doneNames.join(', ');
+          } else {
+            summaryList.className = 'summary-list is-empty';
+            summaryList.textContent = 'Belum ada ibadah yang ditandai selesai hari ini.';
+          }
+
+          summaryMotivation.textContent = getSummaryMotivation(summary);
+
+          modal.hidden = false;
+          if (typeof modalCloseBtn.focus === 'function') {
+            modalCloseBtn.focus();
+          }
+        }
+
+        function closeFeedbackModal() {
+          if (modal.hidden) return;
+          if (currentModalMode === 'feedback' && pendingSummaryDay) {
+            var nextDay = pendingSummaryDay;
+            pendingSummaryDay = null;
+            openSummaryModal(nextDay, lastTriggerEl);
+            return;
+          }
+          modal.hidden = true;
+          currentModalMode = null;
+          pendingSummaryDay = null;
+          if (lastTriggerEl && typeof lastTriggerEl.focus === 'function') {
+            lastTriggerEl.focus();
+          }
+          lastTriggerEl = null;
+        }
+
+        modalCloseBtn.addEventListener('click', closeFeedbackModal);
+        modal.addEventListener('click', function (e) {
+          if (e.target === modal) closeFeedbackModal();
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && !modal.hidden) {
+            closeFeedbackModal();
+          }
+        });
+
+        for (var mi = 0; mi < HIJRI_MONTH_NAMES.length; mi++) {
+          var mOpt = document.createElement('option');
+          mOpt.value = String(mi + 1);
+          mOpt.textContent = HIJRI_MONTH_NAMES[mi];
+          monthSelect.appendChild(mOpt);
+        }
+
+        for (var yi = 0; yi < HIJRI_YEARS.length; yi++) {
+          var yOpt = document.createElement('option');
+          yOpt.value = String(HIJRI_YEARS[yi]);
+          yOpt.textContent = HIJRI_YEARS[yi] + ' H';
+          yearSelect.appendChild(yOpt);
+        }
+
+        monthSelect.value = String(state.month);
+        yearSelect.value = String(state.year);
+
+        var colElements = {};
+        var totalCells = {};
+        var activeHoverKey = null;
+
+        function setHoverCol(key) {
+          if (activeHoverKey === key) return;
+          if (activeHoverKey && colElements[activeHoverKey]) {
+            for (var i = 0; i < colElements[activeHoverKey].length; i++) {
+              colElements[activeHoverKey][i].classList.remove('is-col-hover');
+            }
+          }
+          activeHoverKey = key;
+          if (key && colElements[key]) {
+            for (var j = 0; j < colElements[key].length; j++) {
+              colElements[key][j].classList.add('is-col-hover');
+            }
+          }
+        }
+
+        function updateTotal(dayKey, days) {
+          var count = 0;
+          for (var i = 0; i < ACTIVITIES.length; i++) {
+            if (state.entries[ACTIVITIES[i].id + ':' + dayKey] === 'done') {
+              count++;
+            }
+          }
+          var td = totalCells[dayKey];
+          if (td) {
+            td.textContent = count > 0 ? String(count) : '';
+            if (count > 0) {
+              td.classList.add('has-count');
+            } else {
+              td.classList.remove('has-count');
+            }
+          }
+        }
+
+        function render() {
+          var days = buildDays(state.year, state.month);
+          var monthName = HIJRI_MONTH_NAMES[state.month - 1];
+          pageTitle.textContent = monthName + ' ' + state.year + ' H';
+          rangeEl.textContent = formatRange(days);
+          gridSection.setAttribute('aria-label', 'Tabel kegiatan harian bulan ' + monthName + ' ' + state.year + ' H');
+
+          colElements = {};
+          totalCells = {};
+          activeHoverKey = null;
+
+          // Build thead
+          thead.textContent = '';
+          var headRow = document.createElement('tr');
+          var cornerTh = document.createElement('th');
+          cornerTh.setAttribute('scope', 'col');
+          cornerTh.className = 'sticky-col';
+          var axisWrap = document.createElement('div');
+          axisWrap.className = 'axis-labels';
+          var l1 = document.createElement('span');
+          l1.textContent = 'Masehi';
+          var l2 = document.createElement('span');
+          l2.textContent = 'Hari';
+          var l3 = document.createElement('span');
+          l3.className = 'axis-hijri';
+          l3.textContent = 'Hijriah';
+          axisWrap.appendChild(l1);
+          axisWrap.appendChild(l2);
+          axisWrap.appendChild(l3);
+          cornerTh.appendChild(axisWrap);
+          headRow.appendChild(cornerTh);
+
+          var todayTh = null;
+
+          for (var d = 0; d < days.length; d++) {
+            var day = days[d];
+            var isToday = day.key === todayIso;
+            colElements[day.key] = [];
+
+            var th = document.createElement('th');
+            th.setAttribute('scope', 'col');
+            th.className = 'day-col' + (day.isSpreadFold ? ' fold-right' : '') + (isToday ? ' is-today' : '');
+            if (isToday) {
+              th.setAttribute('aria-current', 'date');
+              todayTh = th;
+            }
+            th.title = day.dayFull + ', ' + day.gregorianDay + ' ' + day.gregorianMonthFull + ' ' + day.gregorianYear + ' / ' + day.hijriDay + ' ' + day.hijriMonth + ' ' + state.year + ' H' + (isToday ? ' (Hari ini)' : '');
+
+            var stack = document.createElement('div');
+            stack.className = 'day-stack';
+
+            var gSpan = document.createElement('span');
+            gSpan.className = 'g-num' + (isToday ? ' is-today' : day.isGregorianStart ? ' is-month-start' : '');
+            gSpan.textContent = String(day.gregorianDay);
+
+            var dsSpan = document.createElement('span');
+            dsSpan.className = 'd-short' + (isToday ? ' is-today' : '');
+            dsSpan.textContent = day.dayShort;
+
+            var hSpan = document.createElement('span');
+            hSpan.className = 'h-num' + (isToday ? ' is-today' : '');
+            hSpan.textContent = String(day.hijriDay);
+
+            stack.appendChild(gSpan);
+            stack.appendChild(dsSpan);
+            stack.appendChild(hSpan);
+            th.appendChild(stack);
+            headRow.appendChild(th);
+            colElements[day.key].push(th);
+          }
+          thead.appendChild(headRow);
+
+          // Build tbody
+          tbody.textContent = '';
+          for (var a = 0; a < ACTIVITIES.length; a++) {
+            var activity = ACTIVITIES[a];
+            var tr = document.createElement('tr');
+
+            var rowTh = document.createElement('th');
+            rowTh.setAttribute('scope', 'row');
+            rowTh.className = 'sticky-col';
+            var wrap = document.createElement('div');
+            wrap.className = 'activity-wrap';
+            var numSpan = document.createElement('span');
+            numSpan.className = 'activity-num';
+            numSpan.textContent = String(activity.id);
+            var nameSpan = document.createElement('span');
+            nameSpan.className = 'activity-name';
+            nameSpan.textContent = activity.name;
+            if (activity.note) {
+              var noteSpan = document.createElement('span');
+              noteSpan.className = 'activity-note';
+              noteSpan.textContent = '(' + activity.note + ')';
+              nameSpan.appendChild(noteSpan);
+            }
+            wrap.appendChild(numSpan);
+            wrap.appendChild(nameSpan);
+            rowTh.appendChild(wrap);
+            tr.appendChild(rowTh);
+
+            for (var c = 0; c < days.length; c++) {
+              (function (act, dy) {
+                var key = act.id + ':' + dy.key;
+                var status = state.entries[key] || 'empty';
+                var isTodayCell = dy.key === todayIso;
+
+                var td = document.createElement('td');
+                td.className = 'cell-td' + (dy.isSpreadFold ? ' fold-right' : '') + (isTodayCell ? ' is-today' : '');
+
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'cell-btn';
+
+                function setLabel(st) {
+                  btn.setAttribute(
+                    'aria-label',
+                    act.name + (act.note ? ' (' + act.note + ')' : '') + ', ' + dy.dayFull + ' ' + dy.hijriDay + ' ' + dy.hijriMonth + ' / ' + dy.gregorianDay + ' ' + dy.gregorianMonthFull + (isTodayCell ? ' (Hari ini)' : '') + ': ' + STATUS_LABEL[st] + '. Klik untuk mengubah tanda.'
+                  );
+                }
+
+                setLabel(status);
+                var initialSvg = createMarkSvg(status);
+                if (initialSvg) btn.appendChild(initialSvg);
+
+                btn.addEventListener('click', function () {
+                  var filledBefore = countFilledForDay(dy.key);
+                  var curr = state.entries[key] || 'empty';
+                  var next = NEXT_STATUS[curr];
+                  if (next === 'empty') {
+                    delete state.entries[key];
+                  } else {
+                    state.entries[key] = next;
+                  }
+                  saveEntries(state.entries);
+                  btn.textContent = '';
+                  var svg = createMarkSvg(next);
+                  if (svg) btn.appendChild(svg);
+                  setLabel(next);
+                  updateTotal(dy.key, days);
+
+                  var filledAfter = countFilledForDay(dy.key);
+                  var justCompletedDay =
+                    filledBefore === ACTIVITIES.length - 1 &&
+                    filledAfter === ACTIVITIES.length;
+
+                  if (next === 'done' || next === 'missed') {
+                    openFeedbackModal(act, next, btn, justCompletedDay ? dy : null);
+                  } else if (justCompletedDay) {
+                    openSummaryModal(dy, btn);
+                  }
+                });
+
+                td.addEventListener('mouseenter', function () { setHoverCol(dy.key); });
+                td.addEventListener('mouseleave', function () { setHoverCol(null); });
+
+                td.appendChild(btn);
+                tr.appendChild(td);
+                colElements[dy.key].push(td);
+              })(activity, days[c]);
+            }
+
+            tbody.appendChild(tr);
+          }
+
+          // Build tfoot
+          tfoot.textContent = '';
+          var footRow = document.createElement('tr');
+          var footTh = document.createElement('th');
+          footTh.setAttribute('scope', 'row');
+          footTh.className = 'sticky-col';
+          footTh.textContent = 'Total ✓';
+          footRow.appendChild(footTh);
+
+          for (var f = 0; f < days.length; f++) {
+            var fDay = days[f];
+            var fToday = fDay.key === todayIso;
+            var fTd = document.createElement('td');
+            fTd.className = 'total-td' + (fDay.isSpreadFold ? ' fold-right' : '') + (fToday ? ' is-today' : '');
+            footRow.appendChild(fTd);
+            totalCells[fDay.key] = fTd;
+            colElements[fDay.key].push(fTd);
+            updateTotal(fDay.key, days);
+          }
+          tfoot.appendChild(footRow);
+
+          // Auto scroll to today on overflow
+          if (!todayTh) {
+            scrollContainer.scrollLeft = 0;
+          } else if (scrollContainer.scrollWidth > scrollContainer.clientWidth) {
+            var stickyW = cornerTh.offsetWidth || 210;
+            scrollContainer.scrollLeft = Math.max(0, todayTh.offsetLeft - stickyW - 12);
+          }
+        }
+
+        monthSelect.addEventListener('change', function () {
+          state.month = Number(monthSelect.value);
+          render();
+        });
+
+        yearSelect.addEventListener('change', function () {
+          state.year = Number(yearSelect.value);
+          render();
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>
